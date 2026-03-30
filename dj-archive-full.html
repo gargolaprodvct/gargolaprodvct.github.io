@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DJ ARCHIVE // SISTEMA v2.0.4</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --e:#0af; --ed:#0077bb; --eg:rgba(0,170,255,.4); --et:rgba(0,170,255,.08);
+  --d:#020509; --d2:#060d14; --d3:#0a1520; --d4:#0d1e2e;
+  --ch:#a8c8e0; --chd:#4a6880;
+  --tx:#c8e8f8; --txd:#5a8aaa; --txm:#2a4a5a;
+  --ok:#00ff88; --warn:#ffaa00; --err:#ff4466;
+  --diamond:linear-gradient(135deg,#a8d8f0 0%,#fff 30%,#60b0e0 50%,#fff 70%,#a8d8f0 100%);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--d);font-family:'Share Tech Mono',monospace;color:var(--tx);cursor:none;}
+
+/* CURSOR */
+#cur{position:fixed;top:0;left:0;width:20px;height:20px;border:1px solid var(--e);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,box-shadow .2s;mix-blend-mode:screen;}
+#curdot{position:fixed;top:0;left:0;width:4px;height:4px;background:var(--e);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 8px var(--e),0 0 16px var(--e);}
+#cur.active{transform:translate(-50%,-50%) scale(1.8);box-shadow:0 0 20px var(--eg);}
+
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;z-index:8000;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.4) 2px,rgba(0,0,0,.4) 4px);pointer-events:none;opacity:.12;}
+
+/* BOOT */
+#boot{position:fixed;inset:0;z-index:5000;background:var(--d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .8s;}
+#boot.hidden{opacity:0;pointer-events:none;}
+.boot-logo{font-family:'Orbitron',monospace;font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:.3em;color:var(--e);text-shadow:0 0 20px var(--e),0 0 60px var(--eg);animation:flicker 4s infinite;}
+@keyframes flicker{0%,95%,100%{opacity:1}96%{opacity:.6}97%{opacity:1}98%{opacity:.3}99%{opacity:1}}
+.boot-line{font-size:11px;color:var(--txd);letter-spacing:.1em;animation:fi .3s ease both;}
+@keyframes fi{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.boot-prog{width:300px;height:2px;background:var(--d4);border:1px solid var(--ed);overflow:hidden;margin-top:8px;}
+.boot-bar{height:100%;width:0;background:linear-gradient(90deg,var(--ed),var(--e),#88ddff);box-shadow:0 0 10px var(--e);animation:ld 2.5s ease-out .5s both;}
+@keyframes ld{from{width:0}to{width:100%}}
+#boot-btn{margin-top:16px;font-family:'Orbitron',monospace;font-size:11px;letter-spacing:.3em;color:var(--e);border:1px solid var(--e);padding:10px 30px;background:transparent;cursor:pointer;text-transform:uppercase;opacity:0;transition:all .3s;animation:fi .5s 3.2s both,pb 2s 3.2s infinite;}
+@keyframes pb{0%,100%{box-shadow:0 0 10px var(--eg)}50%{box-shadow:0 0 25px var(--eg),inset 0 0 10px var(--et)}}
+#boot-btn:hover{background:var(--et);}
+
+/* ADMIN LOGIN */
+#admin-login{position:fixed;inset:0;z-index:4000;background:rgba(2,5,9,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+#admin-login.show{display:flex;}
+.al-box{background:var(--d2);border:1px solid rgba(0,170,255,.3);padding:40px;width:340px;box-shadow:0 0 40px var(--eg);}
+.al-title{font-family:'Orbitron',monospace;font-size:14px;color:var(--e);letter-spacing:.2em;margin-bottom:24px;text-align:center;}
+.al-input{width:100%;background:var(--d3);border:1px solid rgba(0,170,255,.2);color:var(--tx);padding:10px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;outline:none;margin-bottom:12px;transition:all .3s;}
+.al-input:focus{border-color:var(--e);box-shadow:0 0 12px var(--eg);}
+.al-btn{width:100%;padding:12px;background:transparent;border:1px solid var(--e);color:var(--e);font-family:'Orbitron',monospace;font-size:10px;letter-spacing:.3em;cursor:pointer;transition:all .3s;margin-top:4px;}
+.al-btn:hover{background:rgba(0,170,255,.08);box-shadow:0 0 20px var(--eg);}
+.al-err{font-size:9px;color:var(--err);letter-spacing:.15em;text-align:center;min-height:14px;}
+.al-hint{font-size:8px;color:var(--txm);text-align:center;margin-top:8px;letter-spacing:.1em;}
+
+/* MAIN APP */
+#app{display:flex;width:100vw;height:100vh;opacity:0;transition:opacity .8s;}
+#app.visible{opacity:1;}
+
+/* SIDEBAR */
+#sidebar{width:220px;flex-shrink:0;background:var(--d2);border-right:1px solid rgba(0,170,255,.15);display:flex;flex-direction:column;position:relative;overflow:hidden;z-index:100;}
+#sidebar::after{content:'';position:absolute;right:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--e),transparent);opacity:.3;}
+.sb-head{padding:18px 16px 12px;border-bottom:1px solid rgba(0,170,255,.1);}
+.dj-name{font-family:'Orbitron',monospace;font-size:15px;font-weight:900;color:var(--e);text-shadow:0 0 15px var(--eg);letter-spacing:.15em;}
+.dj-tag{font-size:8px;color:var(--txd);letter-spacing:.2em;margin-top:3px;}
+.sb-sys{padding:8px 16px;font-size:8px;color:var(--txm);letter-spacing:.15em;border-bottom:1px solid rgba(0,170,255,.06);}
+.sdot{display:inline-block;width:5px;height:5px;background:var(--ok);border-radius:50%;margin-right:5px;box-shadow:0 0 6px var(--ok);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.nav-lbl{padding:10px 16px 3px;font-size:8px;color:var(--txm);letter-spacing:.25em;}
+.ni{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;position:relative;transition:all .2s;font-size:11px;letter-spacing:.1em;color:var(--txd);border-left:2px solid transparent;}
+.ni:hover{color:var(--e);background:var(--et);border-left-color:var(--ed);}
+.ni.active{color:var(--e);background:rgba(0,170,255,.06);border-left-color:var(--e);}
+.ni.active::after{content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);width:4px;height:4px;background:var(--e);border-radius:50%;box-shadow:0 0 8px var(--e);}
+.ni-ic{font-size:12px;width:15px;text-align:center;}
+.ni.admin-link{color:var(--warn);border-left-color:transparent;}
+.ni.admin-link:hover{color:#ffd080;background:rgba(255,170,0,.06);border-left-color:var(--warn);}
+.ni.admin-link.active{color:var(--warn);background:rgba(255,170,0,.06);border-left-color:var(--warn);}
+.ni.admin-link.active::after{background:var(--warn);box-shadow:0 0 8px var(--warn);}
+.sb-foot{margin-top:auto;padding:10px 16px;border-top:1px solid rgba(0,170,255,.08);font-size:8px;color:var(--txm);letter-spacing:.1em;}
+.vu{padding:8px 16px;display:flex;gap:2px;align-items:flex-end;height:36px;}
+.vu-b{flex:1;background:var(--d4);border-radius:1px;position:relative;overflow:hidden;}
+.vu-f{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(0deg,var(--ed),var(--e),#88ddff);animation:vua var(--d) ease-in-out infinite alternate;}
+@keyframes vua{from{height:10%}to{height:var(--h)}}
+
+/* TOPBAR */
+#topbar{position:absolute;top:0;left:0;right:0;z-index:50;height:36px;background:rgba(6,13,20,.95);border-bottom:1px solid rgba(0,170,255,.12);display:flex;align-items:center;padding:0 32px;gap:16px;font-size:9px;color:var(--txm);letter-spacing:.15em;backdrop-filter:blur(10px);}
+#topbar::before{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--e),transparent);opacity:.25;}
+#tp-path{color:var(--e);}
+#tp-clk{margin-left:auto;color:var(--txd);}
+#tp-admin-badge{margin-left:8px;font-size:8px;padding:2px 8px;border:1px solid rgba(255,170,0,.4);color:var(--warn);letter-spacing:.15em;display:none;}
+#tp-admin-badge.show{display:inline;}
+
+/* MAIN */
+#main{flex:1;overflow:hidden;position:relative;background:var(--d);}
+.sec{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;opacity:0;pointer-events:none;transition:opacity .4s;padding:28px 36px;padding-top:52px;}
+.sec.active{opacity:1;pointer-events:all;}
+.sec::-webkit-scrollbar{width:3px;}
+.sec::-webkit-scrollbar-thumb{background:var(--ed);}
+
+/* SECTION HEADER */
+.sh{margin-bottom:24px;}
+.sh-title{font-family:'Orbitron',monospace;font-size:clamp(16px,2.5vw,24px);font-weight:700;color:var(--e);text-shadow:0 0 20px var(--eg);letter-spacing:.2em;}
+.sh-sub{font-size:9px;color:var(--txm);letter-spacing:.3em;margin-top:4px;}
+.sh-line{margin-top:10px;height:1px;background:linear-gradient(90deg,var(--e),transparent);}
+
+/* NOTIF */
+#notif{position:fixed;top:46px;right:16px;z-index:300;background:var(--d2);border:1px solid var(--e);padding:10px 14px;min-width:220px;font-size:10px;color:var(--e);letter-spacing:.15em;opacity:0;pointer-events:none;transform:translateX(20px);transition:all .3s;box-shadow:0 0 20px var(--eg);}
+#notif.ok{border-color:var(--ok);color:var(--ok);box-shadow:0 0 20px rgba(0,255,136,.3);}
+#notif.err{border-color:var(--err);color:var(--err);}
+#notif.warn{border-color:var(--warn);color:var(--warn);}
+#notif.show{opacity:1;transform:none;}
+
+/* ===== PUBLIC SECTIONS ===== */
+
+/* INICIO */
+#sec-inicio{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:100%;}
+.hero-badge{font-size:9px;letter-spacing:.4em;color:var(--txd);border:1px solid rgba(0,170,255,.2);padding:4px 14px;margin-bottom:20px;}
+.hero-name{font-family:'Orbitron',monospace;font-size:clamp(36px,7vw,88px);font-weight:900;background:var(--diamond);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.1em;line-height:1;filter:drop-shadow(0 0 30px rgba(0,170,255,.5));}
+.hero-sub{font-family:'Rajdhani',sans-serif;font-size:clamp(11px,1.5vw,16px);color:var(--e);letter-spacing:.5em;margin-top:10px;text-transform:uppercase;}
+.hero-tag{font-size:10px;color:var(--txd);letter-spacing:.2em;margin-top:18px;max-width:380px;line-height:1.8;}
+.hero-genres{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px;}
+.gtag{font-size:8px;letter-spacing:.25em;padding:3px 10px;border:1px solid rgba(0,170,255,.25);color:var(--txd);background:rgba(0,170,255,.04);text-transform:uppercase;transition:all .3s;}
+.gtag:hover{border-color:var(--e);color:var(--e);background:rgba(0,170,255,.1);}
+.gtag.main{border-color:rgba(0,170,255,.5);color:var(--ch);}
+.hero-stats{display:flex;gap:32px;margin-top:32px;}
+.stat .val{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;color:var(--e);text-shadow:0 0 12px var(--eg);}
+.stat .lbl{font-size:8px;color:var(--txm);letter-spacing:.2em;margin-top:2px;}
+.waveform{margin-top:32px;width:380px;max-width:100%;height:36px;display:flex;align-items:center;gap:2px;}
+.wb{flex:1;background:var(--ed);border-radius:1px;animation:wave var(--d) ease-in-out infinite alternate;opacity:.6;}
+@keyframes wave{from{height:var(--mn)}to{height:var(--mx)}}
+
+/* ARCHIVOS */
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:4px;}
+.fi{background:var(--d2);border:1px solid rgba(0,170,255,.12);padding:14px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.fi:hover{border-color:var(--e);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 20px var(--eg);}
+.fi-icon{font-size:22px;margin-bottom:8px;}
+.fi-name{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;color:var(--e);letter-spacing:.1em;margin-bottom:3px;}
+.fi-date{font-size:8px;color:var(--txm);letter-spacing:.1em;}
+.fi-cnt{position:absolute;top:8px;right:8px;font-size:8px;color:var(--txm);background:var(--d4);padding:2px 6px;border:1px solid rgba(0,170,255,.1);}
+.fd{display:none;margin-top:20px;background:var(--d2);border:1px solid rgba(0,170,255,.15);padding:18px;}
+.fd.open{display:block;animation:fi .3s both;}
+.fd-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.fd-t{font-family:'Orbitron',monospace;font-size:12px;color:var(--e);}
+.fd-cl{font-size:14px;color:var(--txd);cursor:pointer;padding:3px 8px;border:1px solid rgba(0,170,255,.2);transition:all .2s;}
+.fd-cl:hover{color:var(--e);border-color:var(--e);}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;}
+.mt{aspect-ratio:4/3;background:var(--d4);border:1px solid rgba(0,170,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.mt img,.mt video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7;}
+.mt span{font-size:7px;color:var(--txm);letter-spacing:.1em;position:relative;z-index:1;background:rgba(2,5,9,.6);padding:1px 4px;}
+.mt:hover{border-color:var(--e);box-shadow:0 0 12px var(--eg);}
+.mt-ico{font-size:16px;position:relative;z-index:1;}
+
+/* SETS */
+.gf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;}
+.fb{font-size:9px;letter-spacing:.2em;padding:4px 12px;border:1px solid rgba(0,170,255,.2);color:var(--txd);background:transparent;cursor:pointer;transition:all .2s;text-transform:uppercase;font-family:'Share Tech Mono',monospace;}
+.fb.active,.fb:hover{border-color:var(--e);color:var(--e);background:rgba(0,170,255,.06);}
+.sl{display:flex;flex-direction:column;gap:8px;}
+.si{background:var(--d2);border:1px solid rgba(0,170,255,.1);padding:14px 18px;display:flex;align-items:center;gap:16px;transition:all .3s;position:relative;overflow:hidden;}
+.si::after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--e);transform:scaleY(0);transform-origin:bottom;transition:transform .3s;}
+.si:hover{border-color:rgba(0,170,255,.3);}
+.si:hover::after{transform:scaleY(1);}
+.sp{width:34px;height:34px;border:1px solid var(--ed);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:var(--e);flex-shrink:0;transition:all .2s;background:transparent;}
+.sp:hover,.sp.playing{background:rgba(0,170,255,.12);box-shadow:0 0 15px var(--eg);}
+.si-info{flex:1;min-width:0;}
+.si-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;color:var(--ch);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.si-meta{font-size:8px;color:var(--txm);letter-spacing:.15em;margin-top:2px;}
+.si-g{font-size:8px;letter-spacing:.15em;padding:1px 6px;border:1px solid rgba(0,170,255,.2);color:var(--ed);margin-left:6px;}
+.swv{flex:1;height:22px;display:flex;align-items:center;gap:1px;opacity:.4;}
+.swb{flex:1;background:var(--ed);border-radius:1px;}
+.sdur{font-size:10px;color:var(--txd);flex-shrink:0;}
+.no-sets{font-size:11px;color:var(--txm);letter-spacing:.2em;padding:20px;text-align:center;border:1px solid rgba(0,170,255,.06);}
+
+/* MINI PLAYER */
+#mp{position:fixed;bottom:16px;right:16px;width:270px;background:rgba(6,13,20,.97);border:1px solid rgba(0,170,255,.3);padding:12px 14px;z-index:200;box-shadow:0 0 30px rgba(0,0,0,.8),0 0 20px var(--eg);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;transform:translateY(10px);}
+#mp.visible{opacity:1;pointer-events:all;transform:none;}
+.mp-t{font-family:'Rajdhani',sans-serif;font-size:12px;color:var(--ch);font-weight:600;}
+.mp-s{font-size:8px;color:var(--txm);letter-spacing:.15em;margin-top:2px;}
+.mp-w{margin:8px 0;height:18px;display:flex;align-items:center;gap:1px;}
+.mpwb{flex:1;background:var(--ed);border-radius:1px;opacity:.7;animation:wave var(--d) ease-in-out infinite alternate;}
+.mp-ctrl{display:flex;justify-content:center;gap:8px;}
+.mp-b{font-size:11px;color:var(--txd);cursor:pointer;padding:3px 8px;border:1px solid rgba(0,170,255,.15);background:transparent;transition:all .2s;font-family:'Share Tech Mono',monospace;}
+.mp-b:hover{color:var(--e);border-color:var(--e);}
+.mp-x{position:absolute;top:6px;right:6px;font-size:9px;color:var(--txm);cursor:pointer;background:transparent;border:none;font-family:'Share Tech Mono',monospace;}
+.mp-x:hover{color:var(--e);}
+
+/* AGENDA */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cn-btn{font-size:14px;color:var(--txd);cursor:pointer;background:none;border:1px solid rgba(0,170,255,.15);padding:5px 12px;font-family:'Share Tech Mono',monospace;transition:all .2s;}
+.cn-btn:hover{color:var(--e);border-color:var(--e);}
+.cm{font-family:'Orbitron',monospace;font-size:13px;color:var(--e);letter-spacing:.2em;}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cdh{text-align:center;padding:5px;font-size:8px;color:var(--txm);letter-spacing:.2em;}
+.cd{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--d2);border:1px solid rgba(0,170,255,.06);font-size:11px;color:var(--txd);position:relative;cursor:default;transition:all .2s;}
+.cd.empty{background:transparent;border-color:transparent;}
+.cd.booked{background:rgba(0,170,255,.08);border-color:var(--e);color:var(--e);cursor:pointer;}
+.cd.booked:hover{box-shadow:0 0 12px var(--eg);}
+.cd.avail{border-color:rgba(0,255,136,.2);color:#88ffcc;}
+.cd.today{border-color:rgba(0,170,255,.5);}
+.cd-dot{position:absolute;bottom:3px;width:3px;height:3px;border-radius:50%;background:var(--e);box-shadow:0 0 4px var(--e);}
+.cal-leg{display:flex;gap:16px;margin-top:12px;font-size:9px;color:var(--txd);letter-spacing:.15em;}
+.ll{display:flex;align-items:center;gap:5px;}
+.ld{width:8px;height:8px;border-radius:1px;}
+.ev-list{margin-top:24px;}
+.ev{display:flex;align-items:center;gap:14px;padding:10px 14px;margin-bottom:7px;background:var(--d2);border:1px solid rgba(0,170,255,.1);transition:all .2s;}
+.ev:hover{border-color:rgba(0,170,255,.3);}
+.ev-db{text-align:center;flex-shrink:0;width:40px;padding:5px;border:1px solid rgba(0,170,255,.2);background:rgba(0,170,255,.04);}
+.ev-dd{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--e);line-height:1;}
+.ev-dm{font-size:7px;color:var(--txm);letter-spacing:.2em;margin-top:1px;}
+.ev-info{flex:1;}
+.ev-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;color:var(--ch);}
+.ev-loc{font-size:8px;color:var(--txd);margin-top:1px;letter-spacing:.1em;}
+.ev-st{font-size:8px;padding:2px 7px;letter-spacing:.2em;border:1px solid rgba(0,170,255,.3);color:var(--e);background:rgba(0,170,255,.06);}
+
+/* VISUALES */
+.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+.vi{aspect-ratio:16/9;background:var(--d2);border:1px solid rgba(0,170,255,.1);position:relative;overflow:hidden;cursor:pointer;transition:all .3s;}
+.vi:hover{border-color:var(--e);box-shadow:0 0 25px var(--eg);}
+.vc{width:100%;height:100%;display:block;}
+.vl{position:absolute;bottom:0;left:0;right:0;padding:7px 10px;background:linear-gradient(0deg,rgba(2,5,9,.9),transparent);font-size:9px;color:var(--e);letter-spacing:.2em;}
+.vt{font-size:7px;color:var(--txm);}
+
+/* RESERVAS */
+.bl{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start;}
+@media(max-width:800px){.bl{grid-template-columns:1fr;}}
+.fg2{margin-bottom:14px;}
+.fl{display:block;font-size:8px;color:var(--txd);letter-spacing:.25em;margin-bottom:5px;text-transform:uppercase;}
+.fi2,.fs,.ft{width:100%;background:var(--d2);border:1px solid rgba(0,170,255,.15);color:var(--tx);padding:9px 12px;font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:.05em;outline:none;transition:all .3s;}
+.fi2:focus,.fs:focus,.ft:focus{border-color:var(--e);box-shadow:0 0 12px var(--eg);}
+.ft{resize:vertical;min-height:90px;}
+.fs{cursor:pointer;}
+.fs option{background:var(--d2);}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.book-btn{width:100%;padding:12px;background:transparent;border:1px solid var(--e);color:var(--e);font-family:'Orbitron',monospace;font-size:9px;letter-spacing:.3em;cursor:pointer;transition:all .3s;text-transform:uppercase;position:relative;overflow:hidden;margin-top:6px;}
+.book-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,170,255,.15),transparent);transform:translateX(-100%);transition:transform .5s;}
+.book-btn:hover{box-shadow:0 0 25px var(--eg);background:rgba(0,170,255,.06);}
+.book-btn:hover::before{transform:translateX(100%);}
+.tb{background:var(--d2);border:1px solid rgba(0,170,255,.1);padding:18px;height:fit-content;}
+.tb-t{font-family:'Orbitron',monospace;font-size:9px;color:var(--e);letter-spacing:.2em;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(0,170,255,.1);}
+.ti{display:flex;gap:8px;font-size:9px;color:var(--txd);letter-spacing:.08em;line-height:1.6;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(0,170,255,.04);}
+.ti:last-child{border-bottom:none;margin-bottom:0;}
+.tn{color:var(--ed);font-family:'Orbitron',monospace;font-size:8px;flex-shrink:0;margin-top:1px;}
+
+/* ===== ADMIN PANEL ===== */
+#sec-admin{padding-top:52px;}
+.admin-wrap{display:grid;grid-template-columns:180px 1fr;gap:0;min-height:calc(100vh - 52px);}
+.admin-nav{background:rgba(6,13,20,.8);border-right:1px solid rgba(255,170,0,.15);padding:16px 0;}
+.admin-nav-title{font-size:8px;letter-spacing:.25em;color:var(--warn);padding:8px 16px;margin-bottom:4px;}
+.an{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;font-size:10px;color:rgba(255,200,100,.5);letter-spacing:.1em;border-left:2px solid transparent;transition:all .2s;}
+.an:hover{color:var(--warn);background:rgba(255,170,0,.05);border-left-color:rgba(255,170,0,.4);}
+.an.active{color:var(--warn);background:rgba(255,170,0,.06);border-left-color:var(--warn);}
+.admin-content{padding:24px;overflow-y:auto;max-height:calc(100vh - 52px);}
+.admin-content::-webkit-scrollbar{width:3px;}
+.admin-content::-webkit-scrollbar-thumb{background:rgba(255,170,0,.3);}
+.ap{display:none;}
+.ap.active{display:block;animation:fi .3s both;}
+.ap-title{font-family:'Orbitron',monospace;font-size:14px;color:var(--warn);letter-spacing:.2em;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid rgba(255,170,0,.15);}
+
+/* ADMIN — RESERVAS */
+.res-filter{display:flex;gap:6px;margin-bottom:16px;}
+.rf{font-size:8px;padding:4px 10px;border:1px solid rgba(255,170,0,.2);color:rgba(255,200,100,.5);background:transparent;cursor:pointer;letter-spacing:.2em;font-family:'Share Tech Mono',monospace;transition:all .2s;}
+.rf.active,.rf:hover{border-color:var(--warn);color:var(--warn);}
+.res-card{background:var(--d2);border:1px solid rgba(255,170,0,.15);padding:16px;margin-bottom:10px;transition:all .2s;}
+.res-card:hover{border-color:rgba(255,170,0,.35);}
+.res-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.res-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;color:var(--ch);}
+.res-email{font-size:9px;color:var(--txd);margin-top:2px;letter-spacing:.1em;}
+.res-badge{font-size:8px;padding:3px 8px;border:1px solid;letter-spacing:.15em;}
+.res-badge.pending{border-color:rgba(255,170,0,.4);color:var(--warn);}
+.res-badge.approved{border-color:rgba(0,255,136,.4);color:var(--ok);}
+.res-badge.rejected{border-color:rgba(255,68,102,.4);color:var(--err);}
+.res-details{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:12px;}
+.rd{font-size:9px;}
+.rd-l{color:var(--txm);letter-spacing:.15em;font-size:8px;}
+.rd-v{color:var(--tx);margin-top:2px;}
+.res-msg{font-size:9px;color:var(--txd);background:var(--d3);padding:8px;border-left:2px solid rgba(255,170,0,.2);margin-bottom:12px;line-height:1.6;}
+.res-actions{display:flex;gap:8px;}
+.ra{font-size:9px;padding:5px 14px;border:1px solid;cursor:pointer;letter-spacing:.15em;background:transparent;font-family:'Share Tech Mono',monospace;transition:all .2s;}
+.ra.approve{border-color:rgba(0,255,136,.3);color:var(--ok);}
+.ra.approve:hover{background:rgba(0,255,136,.08);}
+.ra.reject{border-color:rgba(255,68,102,.3);color:var(--err);}
+.ra.reject:hover{background:rgba(255,68,102,.08);}
+.ra.del{border-color:rgba(255,68,102,.15);color:var(--txm);}
+.ra.del:hover{color:var(--err);border-color:rgba(255,68,102,.4);}
+.empty-state{text-align:center;padding:40px;font-size:10px;color:var(--txm);letter-spacing:.2em;border:1px dashed rgba(255,170,0,.1);}
+
+/* ADMIN — SETS */
+.upload-zone{border:1px dashed rgba(255,170,0,.3);padding:24px;text-align:center;margin-bottom:20px;cursor:pointer;transition:all .3s;background:rgba(255,170,0,.02);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--warn);background:rgba(255,170,0,.05);}
+.uz-icon{font-size:28px;margin-bottom:8px;}
+.uz-text{font-size:10px;color:var(--warn);letter-spacing:.2em;}
+.uz-sub{font-size:8px;color:var(--txm);margin-top:4px;letter-spacing:.1em;}
+.admin-track{background:var(--d2);border:1px solid rgba(255,170,0,.12);padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;}
+.at-info{flex:1;min-width:0;}
+.at-name{font-family:'Rajdhani',sans-serif;font-size:13px;color:var(--ch);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.at-meta{font-size:8px;color:var(--txm);letter-spacing:.1em;margin-top:2px;}
+.at-genre{font-size:8px;padding:2px 7px;border:1px solid rgba(255,170,0,.2);color:var(--warn);margin-left:6px;}
+.at-del{font-size:11px;color:var(--txm);cursor:pointer;padding:4px 8px;border:1px solid rgba(255,68,102,.15);background:transparent;transition:all .2s;}
+.at-del:hover{color:var(--err);border-color:rgba(255,68,102,.4);}
+.audio-preview{width:100%;margin-top:6px;height:28px;filter:invert(1) hue-rotate(180deg) sepia(1) saturate(2) hue-rotate(170deg);}
+.add-track-form{background:var(--d3);border:1px solid rgba(255,170,0,.1);padding:16px;margin-bottom:20px;}
+.af-title{font-size:9px;color:var(--warn);letter-spacing:.2em;margin-bottom:12px;}
+.af-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.af-inp,.af-sel{width:100%;background:var(--d2);border:1px solid rgba(255,170,0,.15);color:var(--tx);padding:8px 10px;font-family:'Share Tech Mono',monospace;font-size:11px;outline:none;transition:all .3s;}
+.af-inp:focus,.af-sel:focus{border-color:var(--warn);box-shadow:0 0 10px rgba(255,170,0,.2);}
+.af-sel option{background:var(--d2);}
+.admin-btn{padding:8px 18px;background:transparent;border:1px solid var(--warn);color:var(--warn);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:.25em;cursor:pointer;transition:all .3s;}
+.admin-btn:hover{background:rgba(255,170,0,.08);box-shadow:0 0 15px rgba(255,170,0,.3);}
+.admin-btn.danger{border-color:var(--err);color:var(--err);}
+.admin-btn.danger:hover{background:rgba(255,68,102,.08);}
+
+/* ADMIN — ARCHIVOS */
+.folder-admin{background:var(--d2);border:1px solid rgba(255,170,0,.12);padding:16px;margin-bottom:10px;}
+.fa-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.fa-name{font-family:'Orbitron',monospace;font-size:10px;color:var(--warn);letter-spacing:.15em;}
+.fa-actions{display:flex;gap:6px;}
+.fa-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-bottom:10px;}
+.fam{aspect-ratio:1;background:var(--d3);border:1px solid rgba(255,170,0,.08);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;position:relative;overflow:hidden;transition:all .2s;}
+.fam img,.fam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7;}
+.fam:hover{border-color:rgba(255,170,0,.4);}
+.fam-del{position:absolute;top:2px;right:2px;font-size:8px;background:rgba(255,68,102,.8);color:#fff;padding:1px 4px;cursor:pointer;opacity:0;transition:opacity .2s;}
+.fam:hover .fam-del{opacity:1;}
+.new-folder-form{background:var(--d3);border:1px solid rgba(255,170,0,.1);padding:16px;margin-top:16px;}
+
+/* ADMIN — AGENDA */
+.agenda-admin{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.event-form{background:var(--d3);border:1px solid rgba(255,170,0,.1);padding:18px;}
+.ef-title{font-size:9px;color:var(--warn);letter-spacing:.2em;margin-bottom:14px;}
+.event-admin-list{}
+.ea-item{background:var(--d2);border:1px solid rgba(255,170,0,.12);padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.ea-info{flex:1;}
+.ea-date{font-family:'Orbitron',monospace;font-size:11px;color:var(--warn);}
+.ea-name{font-size:11px;color:var(--ch);margin-top:2px;}
+.ea-loc{font-size:8px;color:var(--txm);margin-top:1px;}
+
+/* ADMIN — CONTENIDO */
+.content-form{background:var(--d3);border:1px solid rgba(255,170,0,.1);padding:18px;margin-bottom:16px;}
+.cf-title{font-size:9px;color:var(--warn);letter-spacing:.2em;margin-bottom:14px;}
+.cf-field{margin-bottom:12px;}
+.cf-label{font-size:8px;color:rgba(255,200,100,.6);letter-spacing:.2em;margin-bottom:5px;display:block;}
+.cf-inp,.cf-ta{width:100%;background:var(--d2);border:1px solid rgba(255,170,0,.15);color:var(--tx);padding:8px 10px;font-family:'Share Tech Mono',monospace;font-size:11px;outline:none;transition:all .3s;}
+.cf-inp:focus,.cf-ta:focus{border-color:var(--warn);box-shadow:0 0 10px rgba(255,170,0,.2);}
+.cf-ta{resize:vertical;min-height:70px;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--d2);border:1px solid rgba(255,170,0,.12);padding:14px;text-align:center;}
+.sc-val{font-family:'Orbitron',monospace;font-size:20px;color:var(--warn);}
+.sc-lbl{font-size:8px;color:var(--txm);letter-spacing:.2em;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="curdot"></div>
+<div id="notif"></div>
+
+<!-- BOOT -->
+<div id="boot">
+  <div class="boot-logo">DJ ARCHIVE</div>
+  <div class="boot-line" style="animation-delay:.2s">SISTEMA DE ARCHIVO DIGITAL v2.0.4</div>
+  <div class="boot-line" style="animation-delay:.7s">INICIALIZANDO MÓDULOS DE AUDIO...</div>
+  <div class="boot-line" style="animation-delay:1.2s">CARGANDO BASE DE DATOS DE EVENTOS...</div>
+  <div class="boot-line" style="animation-delay:1.7s">VERIFICANDO PERMISOS DE ACCESO...</div>
+  <div class="boot-prog" style="margin-top:16px"><div class="boot-bar"></div></div>
+  <div class="boot-line" style="animation-delay:2.8s;color:var(--e)">ACCESO AUTORIZADO // SISTEMA LISTO</div>
+  <button id="boot-btn" onclick="enterSite()">▶ ENTRAR AL SISTEMA</button>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="admin-login">
+  <div class="al-box">
+    <div class="al-title">⬡ ACCESO ADMINISTRATIVO</div>
+    <input class="al-input" id="al-user" type="text" placeholder="USUARIO..." autocomplete="off">
+    <input class="al-input" id="al-pass" type="password" placeholder="CONTRASEÑA..." onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="al-err" id="al-err"></div>
+    <button class="al-btn" onclick="doLogin()">▶ AUTENTICAR</button>
+    <div class="al-hint">CREDENCIALES: admin / dj2025</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav id="sidebar">
+    <div class="sb-head">
+      <div class="dj-name" id="sb-djname">DJ PHANTOM</div>
+      <div class="dj-tag">ARCHIVO DIGITAL // UNDERGROUND</div>
+    </div>
+    <div class="sb-sys"><span class="sdot"></span>SISTEMA ACTIVO &nbsp;|&nbsp; v2.0.4</div>
+    <div class="vu" id="vu"></div>
+    <div class="nav-lbl">// MÓDULOS</div>
+    <div class="ni active" onclick="showSec('inicio',this)" data-path="INICIO"><span class="ni-ic">⬡</span>INICIO</div>
+    <div class="ni" onclick="showSec('archivos',this)" data-path="ARCHIVOS"><span class="ni-ic">◫</span>ARCHIVOS</div>
+    <div class="ni" onclick="showSec('sets',this)" data-path="SETS"><span class="ni-ic">▶</span>SETS</div>
+    <div class="ni" onclick="showSec('agenda',this)" data-path="AGENDA"><span class="ni-ic">◰</span>AGENDA</div>
+    <div class="ni" onclick="showSec('visuales',this)" data-path="VISUALES"><span class="ni-ic">◈</span>VISUALES</div>
+    <div class="ni" onclick="showSec('reservas',this)" data-path="RESERVAS"><span class="ni-ic">◆</span>RESERVAS</div>
+    <div class="nav-lbl" style="margin-top:8px">// REDES</div>
+    <div class="ni" onclick="notify('Abriendo Instagram...','ok')"><span class="ni-ic">◎</span>INSTAGRAM</div>
+    <div class="ni" onclick="notify('Abriendo SoundCloud...','ok')"><span class="ni-ic">◎</span>SOUNDCLOUD</div>
+    <div class="ni" onclick="notify('Abriendo Spotify...','ok')"><span class="ni-ic">◎</span>SPOTIFY</div>
+    <div class="nav-lbl" style="margin-top:8px;color:rgba(255,170,0,.5)">// SISTEMA</div>
+    <div class="ni admin-link" onclick="openAdminLogin()" data-path="ADMIN"><span class="ni-ic">⚙</span>PANEL ADMIN</div>
+    <div class="sb-foot">DJ PHANTOM © 2025<br>TODOS LOS DERECHOS RESERVADOS</div>
+  </nav>
+
+  <div id="main">
+    <div id="topbar">
+      <span>DJ_ARCHIVE://</span>
+      <span id="tp-path">INICIO</span>
+      <span id="tp-admin-badge" class="show" style="display:none">⚙ MODO ADMIN</span>
+      <span id="tp-clk"></span>
+    </div>
+
+    <!-- INICIO -->
+    <section id="sec-inicio" class="sec active">
+      <div class="hero-badge">ARCHIVO DIGITAL // SISTEMA ACTIVO</div>
+      <div class="hero-name" id="hero-djname">PHANTOM</div>
+      <div class="hero-sub" id="hero-subtitle">DJ · PRODUCER · SELECTOR</div>
+      <div class="hero-tag" id="hero-tagline">SONIDOS DEL UNDERGROUND URBANO.<br>DE LOS BLOCKS AL MAIN STAGE.</div>
+      <div class="hero-genres" id="hero-genres"></div>
+      <div class="hero-stats">
+        <div class="stat"><div class="val" id="stat-events">150+</div><div class="lbl">EVENTOS</div></div>
+        <div class="stat"><div class="val" id="stat-years">8</div><div class="lbl">AÑOS</div></div>
+        <div class="stat"><div class="val" id="stat-cities">12</div><div class="lbl">CIUDADES</div></div>
+        <div class="stat"><div class="val" id="stat-fans">40K+</div><div class="lbl">SEGUIDORES</div></div>
+      </div>
+      <div class="waveform" id="hero-wave"></div>
+    </section>
+
+    <!-- ARCHIVOS -->
+    <section id="sec-archivos" class="sec">
+      <div class="sh"><div class="sh-title">ARCHIVOS</div><div class="sh-sub">// REGISTRO DE EVENTOS Y FIESTAS</div><div class="sh-line"></div></div>
+      <div class="fg" id="folder-grid"></div>
+      <div class="fd" id="folder-detail">
+        <div class="fd-h"><div class="fd-t" id="fd-title">ARCHIVO</div><div class="fd-cl" onclick="closeFolder()">✕ CERRAR</div></div>
+        <div class="mg" id="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- SETS -->
+    <section id="sec-sets" class="sec">
+      <div class="sh"><div class="sh-title">SETS</div><div class="sh-sub">// DEMOS Y MEZCLAS — PREVISUALIZACIÓN</div><div class="sh-line"></div></div>
+      <div class="gf" id="genre-filter"></div>
+      <div class="sl" id="sets-list"></div>
+    </section>
+
+    <!-- AGENDA -->
+    <section id="sec-agenda" class="sec">
+      <div class="sh"><div class="sh-title">AGENDA</div><div class="sh-sub">// CALENDARIO DE DISPONIBILIDAD</div><div class="sh-line"></div></div>
+      <div class="cal-nav">
+        <button class="cn-btn" onclick="changeMonth(-1)">◄</button>
+        <div class="cm" id="cal-lbl"></div>
+        <button class="cn-btn" onclick="changeMonth(1)">►</button>
+      </div>
+      <div class="cg" id="cal-grid"></div>
+      <div class="cal-leg">
+        <div class="ll"><div class="ld" style="background:rgba(0,170,255,.3);border:1px solid var(--e)"></div>RESERVADO</div>
+        <div class="ll"><div class="ld" style="background:rgba(0,255,136,.15);border:1px solid rgba(0,255,136,.4)"></div>DISPONIBLE</div>
+      </div>
+      <div class="ev-list"><div class="sh-sub" style="margin-bottom:12px">// PRÓXIMOS EVENTOS</div><div id="events-list"></div></div>
+    </section>
+
+    <!-- VISUALES -->
+    <section id="sec-visuales" class="sec">
+      <div class="sh"><div class="sh-title">VISUALES</div><div class="sh-sub">// VISUALIZADORES Y EFECTOS EN BUCLE</div><div class="sh-line"></div></div>
+      <div class="vg" id="vis-grid"></div>
+    </section>
+
+    <!-- RESERVAS -->
+    <section id="sec-reservas" class="sec">
+      <div class="sh"><div class="sh-title">RESERVAS</div><div class="sh-sub">// BOOKING PROFESIONAL</div><div class="sh-line"></div></div>
+      <div class="bl">
+        <div>
+          <div class="fr">
+            <div class="fg2"><label class="fl">NOMBRE COMPLETO</label><input class="fi2" id="b-name" type="text" placeholder="Tu nombre..."></div>
+            <div class="fg2"><label class="fl">CORREO ELECTRÓNICO</label><input class="fi2" id="b-email" type="email" placeholder="correo@ejemplo.com"></div>
+          </div>
+          <div class="fr">
+            <div class="fg2"><label class="fl">TIPO DE EVENTO</label>
+              <select class="fs" id="b-type">
+                <option value="">SELECCIONAR...</option>
+                <option>FIESTA PRIVADA</option><option>CLUB / DISCOTECA</option>
+                <option>FESTIVAL</option><option>EVENTO CORPORATIVO</option>
+                <option>AFTER / UNDERGROUND</option><option>QUINCEAÑERO / BODA</option>
+              </select>
+            </div>
+            <div class="fg2"><label class="fl">FECHA DEL EVENTO</label><input class="fi2" id="b-date" type="date"></div>
+          </div>
+          <div class="fr">
+            <div class="fg2"><label class="fl">DURACIÓN</label>
+              <select class="fs" id="b-dur">
+                <option>2 HORAS</option><option>3 HORAS</option><option>4 HORAS</option><option>5+ HORAS</option><option>A CONVENIR</option>
+              </select>
+            </div>
+            <div class="fg2"><label class="fl">CIUDAD / UBICACIÓN</label><input class="fi2" id="b-city" type="text" placeholder="Ciudad del evento..."></div>
+          </div>
+          <div class="fg2"><label class="fl">GÉNEROS SOLICITADOS</label>
+            <select class="fs" id="b-genre">
+              <option>REGUETÓN / URBANO</option><option>DANCEHALL / AFROBEAT</option>
+              <option>TRAP / HIP-HOP</option><option>MIX COMPLETO</option><option>A CRITERIO DEL DJ</option>
+            </select>
+          </div>
+          <div class="fg2"><label class="fl">MENSAJE / DETALLES</label><textarea class="ft" id="b-msg" placeholder="Describe tu evento, requerimientos especiales, presupuesto..."></textarea></div>
+          <button class="book-btn" onclick="submitBooking()">▶ SOLICITAR ACCESO A LA RESERVA</button>
+        </div>
+        <div class="tb">
+          <div class="tb-t">// TÉRMINOS Y CONDICIONES</div>
+          <div class="ti"><div class="tn">01</div><div>Se requiere anticipo del 50% para confirmar. El saldo restante se abona antes del evento.</div></div>
+          <div class="ti"><div class="tn">02</div><div>Cancelaciones con menos de 72h no son reembolsables. Más de 7 días, reembolso del 80%.</div></div>
+          <div class="ti"><div class="tn">03</div><div>Equipo de sonido y luces puede ser cotizado por separado o gestionado por el contratante.</div></div>
+          <div class="ti"><div class="tn">04</div><div>Confirmación de disponibilidad en 24-48h tras recibir la solicitud.</div></div>
+          <div class="ti"><div class="tn">05</div><div>Eventos fuera de ciudad incluyen transporte y hospedaje en el presupuesto.</div></div>
+          <div class="ti"><div class="tn">06</div><div>Sets mínimos de 2 horas continuas. Contenido musical personalizable previo acuerdo.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="sec-admin" class="sec">
+      <div class="admin-wrap">
+        <div class="admin-nav">
+          <div class="admin-nav-title">⚙ ADMINISTRACIÓN</div>
+          <div class="an active" onclick="showAdminPanel('reservas',this)">📋 RESERVAS</div>
+          <div class="an" onclick="showAdminPanel('sets',this)">🎵 SETS</div>
+          <div class="an" onclick="showAdminPanel('archivos',this)">📂 ARCHIVOS</div>
+          <div class="an" onclick="showAdminPanel('agenda',this)">📅 AGENDA</div>
+          <div class="an" onclick="showAdminPanel('contenido',this)">✏️ CONTENIDO</div>
+          <div style="padding:8px 16px;font-size:8px;color:rgba(255,68,102,.5);letter-spacing:.15em;margin-top:auto;cursor:pointer" onclick="logoutAdmin()">⬡ CERRAR SESIÓN</div>
+        </div>
+        <div class="admin-content">
+
+          <!-- ADMIN: RESERVAS -->
+          <div class="ap active" id="ap-reservas">
+            <div class="ap-title">📋 GESTIÓN DE RESERVAS</div>
+            <div class="stats-row" id="res-stats"></div>
+            <div class="res-filter">
+              <button class="rf active" onclick="filterRes('all',this)">TODAS</button>
+              <button class="rf" onclick="filterRes('pending',this)">PENDIENTES</button>
+              <button class="rf" onclick="filterRes('approved',this)">APROBADAS</button>
+              <button class="rf" onclick="filterRes('rejected',this)">RECHAZADAS</button>
+            </div>
+            <div id="res-list"></div>
+          </div>
+
+          <!-- ADMIN: SETS -->
+          <div class="ap" id="ap-sets">
+            <div class="ap-title">🎵 GESTIÓN DE SETS Y AUDIOS</div>
+            <div class="add-track-form">
+              <div class="af-title">// AGREGAR NUEVO SET</div>
+              <div class="af-row">
+                <div><label class="cf-label">NOMBRE DEL SET</label><input class="af-inp" id="af-name" placeholder="Nombre del track..."></div>
+                <div><label class="cf-label">GÉNERO</label>
+                  <select class="af-sel" id="af-genre">
+                    <option>REGUETÓN</option><option>DANCEHALL</option><option>AFROBEAT</option>
+                    <option>TRAP</option><option>DUBSTEP</option><option>POP</option>
+                  </select>
+                </div>
+              </div>
+              <div class="af-row">
+                <div><label class="cf-label">BPM</label><input class="af-inp" id="af-bpm" placeholder="120" type="number"></div>
+                <div><label class="cf-label">DURACIÓN</label><input class="af-inp" id="af-dur" placeholder="3:00"></div>
+              </div>
+              <label class="cf-label" style="margin-bottom:6px">ARCHIVO DE AUDIO (MP3, WAV, OGG)</label>
+              <div class="upload-zone" id="audio-drop" onclick="document.getElementById('audio-file').click()" ondragover="handleDrag(event,this)" ondragleave="leaveDrag(this)" ondrop="handleAudioDrop(event)">
+                <div class="uz-icon">🎵</div>
+                <div class="uz-text">ARRASTRAR O CLICK PARA SUBIR AUDIO</div>
+                <div class="uz-sub" id="audio-drop-txt">MP3 · WAV · OGG — MÁX 50MB</div>
+              </div>
+              <input type="file" id="audio-file" accept="audio/*" style="display:none" onchange="handleAudioFile(this)">
+              <button class="admin-btn" onclick="addTrack()" style="margin-top:8px">+ AGREGAR SET</button>
+            </div>
+            <div id="admin-tracks-list"></div>
+          </div>
+
+          <!-- ADMIN: ARCHIVOS -->
+          <div class="ap" id="ap-archivos">
+            <div class="ap-title">📂 GESTIÓN DE ARCHIVOS / EVENTOS</div>
+            <div id="admin-folders-list"></div>
+            <div class="new-folder-form">
+              <div class="af-title">// CREAR NUEVA CARPETA DE EVENTO</div>
+              <div class="af-row">
+                <div><label class="cf-label">NOMBRE DEL EVENTO</label><input class="af-inp" id="nf-name" placeholder="PERREO INTENSO VOL.7..."></div>
+                <div><label class="cf-label">ETIQUETA / GÉNERO</label><input class="af-inp" id="nf-tag" placeholder="REGUETÓN"></div>
+              </div>
+              <button class="admin-btn" onclick="createFolder()" style="margin-top:6px">+ CREAR CARPETA</button>
+            </div>
+          </div>
+
+          <!-- ADMIN: AGENDA -->
+          <div class="ap" id="ap-agenda">
+            <div class="ap-title">📅 GESTIÓN DE AGENDA</div>
+            <div class="agenda-admin">
+              <div class="event-form">
+                <div class="ef-title">// AGREGAR EVENTO</div>
+                <div class="cf-field"><label class="cf-label">NOMBRE DEL EVENTO</label><input class="cf-inp" id="ev-name" placeholder="Nombre del evento..."></div>
+                <div class="cf-field"><label class="cf-label">FECHA</label><input class="cf-inp" id="ev-date" type="date"></div>
+                <div class="cf-field"><label class="cf-label">UBICACIÓN</label><input class="cf-inp" id="ev-loc" placeholder="Club / Ciudad..."></div>
+                <div class="cf-field"><label class="cf-label">ESTADO</label>
+                  <select class="af-sel" id="ev-status" style="width:100%">
+                    <option value="booked">RESERVADO</option>
+                    <option value="available">DISPONIBLE</option>
+                  </select>
+                </div>
+                <button class="admin-btn" onclick="addEvent()" style="margin-top:6px">+ AGREGAR EVENTO</button>
+              </div>
+              <div class="event-admin-list">
+                <div class="ef-title">// EVENTOS REGISTRADOS</div>
+                <div id="admin-events-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADMIN: CONTENIDO -->
+          <div class="ap" id="ap-contenido">
+            <div class="ap-title">✏️ EDITAR CONTENIDO DEL SITIO</div>
+            <div class="content-form">
+              <div class="cf-title">// IDENTIDAD DEL DJ</div>
+              <div class="cf-field"><label class="cf-label">NOMBRE ARTÍSTICO</label><input class="cf-inp" id="cf-name" placeholder="DJ PHANTOM"></div>
+              <div class="cf-field"><label class="cf-label">SUBTÍTULO</label><input class="cf-inp" id="cf-sub" placeholder="DJ · PRODUCER · SELECTOR"></div>
+              <div class="cf-field"><label class="cf-label">TAGLINE / FRASE</label><textarea class="cf-ta" id="cf-tag" placeholder="SONIDOS DEL UNDERGROUND URBANO..."></textarea></div>
+              <button class="admin-btn" onclick="saveContent()" style="margin-top:4px">💾 GUARDAR CAMBIOS</button>
+            </div>
+            <div class="content-form">
+              <div class="cf-title">// ESTADÍSTICAS (PÁGINA DE INICIO)</div>
+              <div class="af-row">
+                <div><label class="cf-label">EVENTOS</label><input class="cf-inp" id="cf-ev" placeholder="150+"></div>
+                <div><label class="cf-label">AÑOS DE EXPERIENCIA</label><input class="cf-inp" id="cf-yr" placeholder="8"></div>
+              </div>
+              <div class="af-row">
+                <div><label class="cf-label">CIUDADES</label><input class="cf-inp" id="cf-ct" placeholder="12"></div>
+                <div><label class="cf-label">SEGUIDORES</label><input class="cf-inp" id="cf-fn" placeholder="40K+"></div>
+              </div>
+              <button class="admin-btn" onclick="saveStats()" style="margin-top:4px">💾 GUARDAR ESTADÍSTICAS</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- MINI PLAYER -->
+<div id="mp">
+  <button class="mp-x" onclick="closePlayer()">✕</button>
+  <div class="mp-t" id="mp-title">SET TITLE</div>
+  <div class="mp-s" id="mp-sub">GÉNERO // DEMO</div>
+  <div class="mp-w" id="mp-wave"></div>
+  <audio id="mp-audio" style="display:none"></audio>
+  <div class="mp-ctrl">
+    <button class="mp-b" onclick="prevTrack()">◄◄</button>
+    <button class="mp-b" id="mp-play-btn" onclick="togglePlay()">■ PAUSE</button>
+    <button class="mp-b" onclick="nextTrack()">►►</button>
+  </div>
+</div>
+
+<script>
+// ============ STATE ============
+const ADMIN_USER = 'admin', ADMIN_PASS = 'dj2025';
+let isAdmin = false;
+let playingIdx = null, isPlaying = false;
+let activeResFilter = 'all';
+const MONTHS = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+let calMonth = new Date().getMonth(), calYear = new Date().getFullYear();
+let pendingAudioFile = null, pendingAudioURL = null;
+
+// ============ STORAGE ============
+const DB = {
+  get(k,def){try{const v=localStorage.getItem('dja_'+k);return v!==null?JSON.parse(v):def;}catch{return def;}},
+  set(k,v){try{localStorage.setItem('dja_'+k,JSON.stringify(v));}catch{}}
+};
+
+// ============ DEFAULTS ============
+function initDB(){
+  if(!DB.get('content',null)){
+    DB.set('content',{name:'PHANTOM',subtitle:'DJ · PRODUCER · SELECTOR',tagline:'SONIDOS DEL UNDERGROUND URBANO.\nDE LOS BLOCKS AL MAIN STAGE.',events:'150+',years:'8',cities:'12',fans:'40K+'});
+  }
+  if(!DB.get('tracks',null)){
+    DB.set('tracks',[
+      {id:1,name:'PERREO EN LA SANGRE',genre:'REGUETÓN',bpm:'98',dur:'2:45',url:null},
+      {id:2,name:'AFRO SOUL SESSION',genre:'AFROBEAT',bpm:'112',dur:'3:10',url:null},
+      {id:3,name:'ISLAND PRESSURE',genre:'DANCEHALL',bpm:'90',dur:'2:20',url:null},
+      {id:4,name:'TRENCH CODE',genre:'TRAP',bpm:'140',dur:'1:58',url:null},
+      {id:5,name:'BASS DROP RITUAL',genre:'DUBSTEP',bpm:'140',dur:'2:33',url:null},
+    ]);
+  }
+  if(!DB.get('folders',null)){
+    DB.set('folders',[
+      {id:1,name:'PERREO INTENSO 2025',date:'15 MAR 2025',tag:'REGUETÓN',media:[]},
+      {id:2,name:'AFRO NIGHT SESSION',date:'28 FEB 2025',tag:'AFROBEAT',media:[]},
+      {id:3,name:'DANCEHALL VIBES VOL.3',date:'10 ENE 2025',tag:'DANCEHALL',media:[]},
+    ]);
+  }
+  if(!DB.get('agenda',null)){
+    DB.set('agenda',[
+      {id:1,name:'PERREO INTENSO VOL.6',date:'2025-03-05',loc:'CLUB DISTRICT · CIUDAD DE PANAMÁ',status:'booked'},
+      {id:2,name:'AFRO NIGHT SESSION',date:'2025-03-12',loc:'TEATRO ATLAS · PANAMÁ',status:'booked'},
+      {id:3,name:'DISPONIBLE',date:'2025-03-15',loc:'',status:'available'},
+      {id:4,name:'TRAP UNDERGROUND',date:'2025-03-19',loc:'WAREHOUSE 7 · PANAMÁ',status:'booked'},
+    ]);
+  }
+  if(!DB.get('bookings',null)){DB.set('bookings',[]);}
+}
+
+// ============ CURSOR ============
+const cur=document.getElementById('cur'),curdot=document.getElementById('curdot');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';
+  curdot.style.left=e.clientX+'px';curdot.style.top=e.clientY+'px';
+});
+document.addEventListener('mousedown',()=>cur.classList.add('active'));
+document.addEventListener('mouseup',()=>cur.classList.remove('active'));
+
+// ============ CLOCK ============
+function tick(){document.getElementById('tp-clk').textContent=new Date().toLocaleTimeString('es-PA',{hour12:false});}
+setInterval(tick,1000);tick();
+
+// ============ NOTIFY ============
+function notify(msg,type=''){
+  const n=document.getElementById('notif');
+  n.textContent='▶ '+msg;
+  n.className='show'+(type?' '+type:'');
+  clearTimeout(n._t);
+  n._t=setTimeout(()=>n.className='',2800);
+}
+
+// ============ BOOT ============
+function enterSite(){
+  document.getElementById('boot').classList.add('hidden');
+  setTimeout(()=>{
+    document.getElementById('app').classList.add('visible');
+    initAll();
+  },800);
+}
+
+// ============ NAVIGATION ============
+function showSec(id,el){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(el){el.classList.add('active');document.getElementById('tp-path').textContent=el.dataset.path||id.toUpperCase();}
+}
+
+// ============ ADMIN AUTH ============
+function openAdminLogin(){
+  if(isAdmin){showSec('admin',document.querySelector('[data-path="ADMIN"]'));return;}
+  document.getElementById('admin-login').classList.add('show');
+  setTimeout(()=>document.getElementById('al-user').focus(),100);
+}
+function doLogin(){
+  const u=document.getElementById('al-user').value.trim();
+  const p=document.getElementById('al-pass').value;
+  const err=document.getElementById('al-err');
+  if(u===ADMIN_USER&&p===ADMIN_PASS){
+    isAdmin=true;
+    document.getElementById('admin-login').classList.remove('show');
+    document.getElementById('tp-admin-badge').classList.add('show');
+    document.getElementById('tp-admin-badge').style.display='inline';
+    notify('ACCESO ADMIN CONCEDIDO','ok');
+    showSec('admin',document.querySelector('[data-path="ADMIN"]'));
+    renderAdminAll();
+  } else {
+    err.textContent='CREDENCIALES INCORRECTAS // ACCESO DENEGADO';
+    document.getElementById('al-pass').value='';
+    setTimeout(()=>err.textContent='',3000);
+  }
+}
+function logoutAdmin(){
+  isAdmin=false;
+  document.getElementById('tp-admin-badge').style.display='none';
+  showSec('inicio',document.querySelector('[data-path="INICIO"]'));
+  notify('SESIÓN ADMIN CERRADA','warn');
+}
+
+// ============ ADMIN PANEL TABS ============
+function showAdminPanel(id,el){
+  document.querySelectorAll('.ap').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.an').forEach(n=>n.classList.remove('active'));
+  document.getElementById('ap-'+id).classList.add('active');
+  if(el)el.classList.add('active');
+}
+
+// ============ VU METER ============
+function buildVU(){
+  const vu=document.getElementById('vu');vu.innerHTML='';
+  for(let i=0;i<16;i++){
+    const b=document.createElement('div');b.className='vu-b';
+    const f=document.createElement('div');f.className='vu-f';
+    f.style.setProperty('--h',(20+Math.random()*70)+'%');
+    f.style.setProperty('--d',(0.4+Math.random()*.8)+'s');
+    b.appendChild(f);vu.appendChild(b);
+  }
+}
+
+// ============ HERO ============
+function renderHero(){
+  const c=DB.get('content',{});
+  if(c.name)document.getElementById('hero-djname').textContent=c.name;
+  if(c.subtitle)document.getElementById('hero-subtitle').textContent=c.subtitle;
+  if(c.tagline)document.getElementById('hero-tagline').innerHTML=c.tagline.replace(/\n/g,'<br>');
+  if(c.events)document.getElementById('stat-events').textContent=c.events;
+  if(c.years)document.getElementById('stat-years').textContent=c.years;
+  if(c.cities)document.getElementById('stat-cities').textContent=c.cities;
+  if(c.fans)document.getElementById('stat-fans').textContent=c.fans;
+  if(c.name)document.getElementById('sb-djname').textContent='DJ '+c.name;
+  const genres=[{t:'REGUETÓN',m:true},{t:'DANCEHALL',m:true},{t:'AFROBEAT',m:true},{t:'TRAP',m:true},{t:'DUBSTEP',m:false},{t:'POP',m:false}];
+  const gh=document.getElementById('hero-genres');
+  gh.innerHTML=genres.map(g=>`<span class="gtag${g.m?' main':''}">${g.t}</span>`).join('');
+  buildHeroWave();
+}
+function buildHeroWave(){
+  const w=document.getElementById('hero-wave');w.innerHTML='';
+  for(let i=0;i<48;i++){
+    const b=document.createElement('div');b.className='wb';
+    b.style.setProperty('--mn',(4+Math.random()*6)+'px');
+    b.style.setProperty('--mx',(10+Math.random()*28)+'px');
+    b.style.setProperty('--d',(0.3+Math.random()*.7)+'s');
+    w.appendChild(b);
+  }
+}
+
+// ============ FOLDERS (PUBLIC) ============
+function renderFolders(){
+  const folders=DB.get('folders',[]);
+  const grid=document.getElementById('folder-grid');
+  grid.innerHTML='';
+  if(!folders.length){grid.innerHTML='<div style="color:var(--txm);font-size:10px;letter-spacing:.2em;padding:20px">NO HAY ARCHIVOS</div>';return;}
+  folders.forEach(f=>{
+    const div=document.createElement('div');div.className='fi';
+    div.innerHTML=`<div class="fi-cnt">${f.media?f.media.length:0} ARCHIVOS</div><div class="fi-icon">◫</div><div class="fi-name">${f.name}</div><div class="fi-date">${f.date} · ${f.tag}</div>`;
+    div.onclick=()=>openFolder(f);
+    grid.appendChild(div);
+  });
+}
+let openFolderId=null;
+function openFolder(f){
+  openFolderId=f.id;
+  document.getElementById('fd-title').textContent='// '+f.name;
+  const mg=document.getElementById('media-grid');mg.innerHTML='';
+  if(!f.media||!f.media.length){
+    mg.innerHTML='<div style="color:var(--txm);font-size:9px;letter-spacing:.2em;padding:12px">SIN CONTENIDO AÚN</div>';
+  } else {
+    f.media.forEach((m,i)=>{
+      const d=document.createElement('div');d.className='mt';
+      if(m.type==='image'&&m.url){
+        d.innerHTML=`<img src="${m.url}" loading="lazy"><span>${m.name||'FOTO_'+String(i+1).padStart(3,'0')}</span>`;
+      } else if(m.type==='video'&&m.url){
+        d.innerHTML=`<video src="${m.url}" muted loop><span>VIDEO</span></video><span>${m.name||'VIDEO_'+String(i+1).padStart(3,'0')}</span>`;
+      } else {
+        d.innerHTML=`<span class="mt-ico">📷</span><span>ARCHIVO_${String(i+1).padStart(3,'0')}</span>`;
+      }
+      mg.appendChild(d);
+    });
+  }
+  const fd=document.getElementById('folder-detail');fd.classList.add('open');
+  fd.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function closeFolder(){document.getElementById('folder-detail').classList.remove('open');}
+
+// ============ SETS (PUBLIC) ============
+let activeGenreFilter='TODO';
+function renderSets(){
+  const tracks=DB.get('tracks',[]);
+  const genres=['TODO',...new Set(tracks.map(t=>t.genre))];
+  const fDiv=document.getElementById('genre-filter');
+  fDiv.innerHTML=genres.map(g=>`<button class="fb${g===activeGenreFilter?' active':''}" onclick="setGenreFilter('${g}',this)">${g}</button>`).join('');
+  const filtered=activeGenreFilter==='TODO'?tracks:tracks.filter(t=>t.genre===activeGenreFilter);
+  const list=document.getElementById('sets-list');
+  list.innerHTML='';
+  if(!filtered.length){list.innerHTML='<div class="no-sets">SIN SETS EN ESTE GÉNERO</div>';return;}
+  filtered.forEach((t,i)=>{
+    const realIdx=tracks.indexOf(t);
+    const bars=Array.from({length:36},()=>`<div class="swb" style="height:${3+Math.random()*100}%"></div>`).join('');
+    const div=document.createElement('div');div.className='si';
+    div.innerHTML=`<button class="sp" id="splay-${realIdx}" onclick="playTrack(${realIdx},this)">▶</button>
+      <div class="si-info"><div class="si-name">${t.name}<span class="si-g">${t.genre}</span></div><div class="si-meta">BPM: ${t.bpm||'—'} · DEMO · PREVIEW</div></div>
+      <div class="swv">${bars}</div><div class="sdur">${t.dur}</div>`;
+    list.appendChild(div);
+  });
+}
+function setGenreFilter(g){activeGenreFilter=g;renderSets();}
+
+// ============ PLAYER ============
+function playTrack(idx,btn){
+  const tracks=DB.get('tracks',[]);const t=tracks[idx];if(!t)return;
+  document.querySelectorAll('.sp').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});
+  if(playingIdx===idx&&isPlaying){isPlaying=false;playingIdx=null;stopAudio();document.getElementById('mp').classList.remove('visible');return;}
+  playingIdx=idx;isPlaying=true;
+  if(btn){btn.classList.add('playing');btn.textContent='■';}
+  document.getElementById('mp-title').textContent=t.name;
+  document.getElementById('mp-sub').textContent=t.genre+' // DEMO PREVIEW';
+  buildMPWave();
+  if(t.url){const a=document.getElementById('mp-audio');a.src=t.url;a.play().catch(()=>{});}
+  document.getElementById('mp').classList.add('visible');
+  document.getElementById('mp-play-btn').textContent='■ PAUSE';
+}
+function stopAudio(){const a=document.getElementById('mp-audio');a.pause();a.currentTime=0;}
+function togglePlay(){
+  isPlaying=!isPlaying;
+  const a=document.getElementById('mp-audio');
+  if(isPlaying)a.play().catch(()=>{});else a.pause();
+  document.getElementById('mp-play-btn').textContent=isPlaying?'■ PAUSE':'▶ PLAY';
+}
+function prevTrack(){const tracks=DB.get('tracks',[]);if(playingIdx>0)playTrack(playingIdx-1,document.getElementById('splay-'+(playingIdx-1)));}
+function nextTrack(){const tracks=DB.get('tracks',[]);if(playingIdx<tracks.length-1)playTrack(playingIdx+1,document.getElementById('splay-'+(playingIdx+1)));}
+function closePlayer(){document.getElementById('mp').classList.remove('visible');stopAudio();isPlaying=false;playingIdx=null;document.querySelectorAll('.sp').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});}
+function buildMPWave(){
+  const w=document.getElementById('mp-wave');w.innerHTML='';
+  for(let i=0;i<36;i++){
+    const b=document.createElement('div');b.className='mpwb';
+    b.style.height=(3+Math.random()*100)+'%';
+    b.style.setProperty('--mn','10%');b.style.setProperty('--mx',(20+Math.random()*80)+'%');
+    b.style.setProperty('--d',(0.3+Math.random()*.6)+'s');
+    w.appendChild(b);
+  }
+}
+
+// ============ CALENDAR ============
+function renderCalendar(){
+  document.getElementById('cal-lbl').textContent=MONTHS[calMonth]+' '+calYear;
+  const agenda=DB.get('agenda',[]);
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'].forEach(d=>{
+    const h=document.createElement('div');h.className='cdh';h.textContent=d;grid.appendChild(h);
+  });
+  const first=new Date(calYear,calMonth,1).getDay();
+  const days=new Date(calYear,calMonth+1,0).getDate();
+  const today=new Date();
+  for(let i=0;i<first;i++){const e=document.createElement('div');e.className='cd empty';grid.appendChild(e);}
+  for(let d=1;d<=days;d++){
+    const cell=document.createElement('div');cell.className='cd';
+    const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ev=agenda.find(e=>e.date===dateStr);
+    if(ev){
+      cell.classList.add(ev.status==='booked'?'booked':'avail');
+      if(ev.status==='booked'){const dot=document.createElement('div');dot.className='cd-dot';cell.appendChild(dot);}
+      cell.onclick=()=>notify(ev.name+(ev.loc?' // '+ev.loc:''),'ok');
+    }
+    if(d===today.getDate()&&calMonth===today.getMonth()&&calYear===today.getFullYear())cell.classList.add('today');
+    cell.insertAdjacentText('afterbegin',d);grid.appendChild(cell);
+  }
+  // Events list
+  const el=document.getElementById('events-list');el.innerHTML='';
+  const upcoming=agenda.filter(e=>e.status==='booked'&&e.date>=new Date().toISOString().split('T')[0]).slice(0,5);
+  if(!upcoming.length){el.innerHTML='<div style="color:var(--txm);font-size:9px;letter-spacing:.2em;padding:12px">SIN PRÓXIMOS EVENTOS</div>';return;}
+  upcoming.forEach(e=>{
+    const d=new Date(e.date+'T00:00:00');
+    const div=document.createElement('div');div.className='ev';
+    div.innerHTML=`<div class="ev-db"><div class="ev-dd">${d.getDate()}</div><div class="ev-dm">${MONTHS[d.getMonth()].slice(0,3)}</div></div>
+      <div class="ev-info"><div class="ev-name">${e.name}</div>${e.loc?`<div class="ev-loc">📍 ${e.loc}</div>`:''}</div>
+      <div class="ev-st">RESERVADO</div>`;
+    el.appendChild(div);
+  });
+}
+function changeMonth(dir){calMonth+=dir;if(calMonth>11){calMonth=0;calYear++;}if(calMonth<0){calMonth=11;calYear--;}renderCalendar();}
+
+// ============ VISUALES ============
+const visuals=[
+  {label:'MATRIX RAIN AZUL',type:'LOOP GENERATIVO'},
+  {label:'FREQUENCY BARS',type:'AUDIO REACTIVE'},
+  {label:'PARTICLE FIELD',type:'PARTÍCULAS 3D'},
+  {label:'WAVEFORM PULSE',type:'ONDA DE AUDIO'},
+  {label:'GRID DISTORTION',type:'GLITCH GEOMÉTRICO'},
+  {label:'NEON TUNNEL',type:'LOOP INFINITO'},
+];
+function buildVisuals(){
+  const grid=document.getElementById('vis-grid');grid.innerHTML='';
+  visuals.forEach((v,i)=>{
+    const div=document.createElement('div');div.className='vi';
+    div.innerHTML=`<canvas class="vc" id="vc-${i}" width="400" height="225"></canvas><div class="vl">${v.label}<br><span class="vt">${v.type}</span></div>`;
+    grid.appendChild(div);
+    setTimeout(()=>animateCanvas(i),100);
+  });
+}
+function animateCanvas(idx){
+  const c=document.getElementById('vc-'+idx);if(!c)return;
+  const ctx=c.getContext('2d');const W=c.width,H=c.height;let f=0;
+  const anims=[
+    ()=>{ctx.fillStyle='rgba(2,5,9,.1)';ctx.fillRect(0,0,W,H);ctx.font='10px monospace';if(!c._cols)c._cols=Array.from({length:Math.floor(W/10)},()=>Math.random()*H);c._cols.forEach((y,i)=>{const ch=String.fromCharCode(0x30A0+Math.random()*96);ctx.fillStyle=Math.random()>.95?'#fff':`rgba(0,${100+Math.random()*155},255,${.3+Math.random()*.7})`;ctx.fillText(ch,i*10,y);c._cols[i]=y>H+Math.random()*1000?0:y+12;});},
+    ()=>{ctx.fillStyle='rgba(2,5,9,.3)';ctx.fillRect(0,0,W,H);for(let i=0;i<50;i++){const h=20+Math.abs(Math.sin(f*.05+i*.2))*(H*.7)+Math.random()*20;const g=ctx.createLinearGradient(0,H,0,H-h);g.addColorStop(0,'#0077bb');g.addColorStop(1,'#0af');ctx.fillStyle=g;ctx.fillRect(i*(W/50)+1,H-h,W/50-2,h);}},
+    ()=>{ctx.fillStyle='rgba(2,5,9,.15)';ctx.fillRect(0,0,W,H);if(!c._pts)c._pts=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,r:Math.random()*2+.5}));c._pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,170,255,${.4+Math.sin(f*.05+p.x)*.3})`;ctx.fill();});c._pts.forEach((p,i)=>c._pts.forEach((q,j)=>{if(i>=j)return;const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<55){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=`rgba(0,170,255,${(55-d)/55*.25})`;ctx.lineWidth=.5;ctx.stroke();}}));},
+    ()=>{ctx.fillStyle='rgba(2,5,9,.4)';ctx.fillRect(0,0,W,H);ctx.beginPath();ctx.moveTo(0,H/2);for(let x=0;x<W;x++){const y=H/2+Math.sin(x*.05+f*.05)*28+Math.sin(x*.02+f*.03)*18+Math.sin(x*.1+f*.07)*9;ctx.lineTo(x,y);}const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,100,200,.5)');g.addColorStop(.5,'rgba(0,200,255,.9)');g.addColorStop(1,'rgba(0,100,200,.5)');ctx.strokeStyle=g;ctx.lineWidth=2;ctx.stroke();},
+    ()=>{ctx.fillStyle='rgba(2,5,9,.2)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(0,170,255,.3)';ctx.lineWidth=.5;const s=20;for(let x=0;x<W;x+=s){ctx.beginPath();ctx.moveTo(x+Math.sin(f*.03+x*.01)*5,0);ctx.lineTo(x+Math.sin(f*.03+x*.01+Math.PI)*5,H);ctx.stroke();}for(let y=0;y<H;y+=s){ctx.beginPath();ctx.moveTo(0,y+Math.sin(f*.04+y*.01)*5);ctx.lineTo(W,y+Math.sin(f*.04+y*.01+Math.PI)*5);ctx.stroke();}},
+    ()=>{ctx.fillStyle='rgba(2,5,9,.2)';ctx.fillRect(0,0,W,H);const cx=W/2,cy=H/2;for(let r=2;r<Math.max(W,H);r+=20){const off=f*2;ctx.strokeStyle=`rgba(0,${100+r*.5},255,${.8-(r/250)})`;ctx.lineWidth=1;ctx.strokeRect(cx-(r+off%20),cy-(r+off%20)*(H/W),(r+off%20)*2,(r+off%20)*(H/W)*2);}},
+  ];
+  const loop=()=>{anims[idx%anims.length]();f++;requestAnimationFrame(loop);};loop();
+}
+
+// ============ BOOKING (PUBLIC) ============
+function submitBooking(){
+  const name=document.getElementById('b-name').value.trim();
+  const email=document.getElementById('b-email').value.trim();
+  const type=document.getElementById('b-type').value;
+  const date=document.getElementById('b-date').value;
+  const city=document.getElementById('b-city').value.trim();
+  if(!name||!email||!type||!date){notify('COMPLETA LOS CAMPOS REQUERIDOS','err');return;}
+  const bookings=DB.get('bookings',[]);
+  bookings.unshift({
+    id:Date.now(),name,email,type,date,
+    dur:document.getElementById('b-dur').value,
+    city,genre:document.getElementById('b-genre').value,
+    msg:document.getElementById('b-msg').value,
+    status:'pending',
+    submittedAt:new Date().toLocaleString('es-PA')
+  });
+  DB.set('bookings',bookings);
+  ['b-name','b-email','b-city','b-msg'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('b-type').value='';document.getElementById('b-date').value='';
+  notify('SOLICITUD ENVIADA // RESPONDEREMOS EN 24-48H','ok');
+}
+
+// ============ ADMIN: RESERVAS ============
+function filterRes(f,btn){
+  activeResFilter=f;
+  document.querySelectorAll('.rf').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderReservations();
+}
+function renderReservations(){
+  const bookings=DB.get('bookings',[]);
+  const f=activeResFilter;
+  const filtered=f==='all'?bookings:bookings.filter(b=>b.status===f);
+  const pending=bookings.filter(b=>b.status==='pending').length;
+  const approved=bookings.filter(b=>b.status==='approved').length;
+  const rejected=bookings.filter(b=>b.status==='rejected').length;
+  document.getElementById('res-stats').innerHTML=`
+    <div class="stat-card"><div class="sc-val">${bookings.length}</div><div class="sc-lbl">TOTAL</div></div>
+    <div class="stat-card"><div class="sc-val" style="color:var(--warn)">${pending}</div><div class="sc-lbl">PENDIENTES</div></div>
+    <div class="stat-card"><div class="sc-val" style="color:var(--ok)">${approved}</div><div class="sc-lbl">APROBADAS</div></div>
+    <div class="stat-card"><div class="sc-val" style="color:var(--err)">${rejected}</div><div class="sc-lbl">RECHAZADAS</div></div>`;
+  const list=document.getElementById('res-list');list.innerHTML='';
+  if(!filtered.length){list.innerHTML='<div class="empty-state">SIN RESERVAS EN ESTA CATEGORÍA</div>';return;}
+  filtered.forEach(b=>{
+    const div=document.createElement('div');div.className='res-card';
+    div.innerHTML=`
+      <div class="res-head">
+        <div><div class="res-name">${b.name}</div><div class="res-email">${b.email}</div></div>
+        <div class="res-badge ${b.status}">${b.status==='pending'?'PENDIENTE':b.status==='approved'?'APROBADA':'RECHAZADA'}</div>
+      </div>
+      <div class="res-details">
+        <div class="rd"><div class="rd-l">EVENTO</div><div class="rd-v">${b.type||'—'}</div></div>
+        <div class="rd"><div class="rd-l">FECHA</div><div class="rd-v">${b.date||'—'}</div></div>
+        <div class="rd"><div class="rd-l">CIUDAD</div><div class="rd-v">${b.city||'—'}</div></div>
+        <div class="rd"><div class="rd-l">DURACIÓN</div><div class="rd-v">${b.dur||'—'}</div></div>
+        <div class="rd"><div class="rd-l">GÉNEROS</div><div class="rd-v">${b.genre||'—'}</div></div>
+        <div class="rd"><div class="rd-l">RECIBIDA</div><div class="rd-v">${b.submittedAt||'—'}</div></div>
+      </div>
+      ${b.msg?`<div class="res-msg">${b.msg}</div>`:''}
+      <div class="res-actions">
+        ${b.status!=='approved'?`<button class="ra approve" onclick="updateBooking(${b.id},'approved')">✓ APROBAR</button>`:''}
+        ${b.status!=='rejected'?`<button class="ra reject" onclick="updateBooking(${b.id},'rejected')">✗ RECHAZAR</button>`:''}
+        <button class="ra del" onclick="deleteBooking(${b.id})">🗑 ELIMINAR</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+function updateBooking(id,status){
+  const bookings=DB.get('bookings',[]);
+  const b=bookings.find(b=>b.id===id);if(!b)return;
+  b.status=status;DB.set('bookings',bookings);
+  renderReservations();
+  notify(status==='approved'?'RESERVA APROBADA':'RESERVA RECHAZADA',status==='approved'?'ok':'err');
+}
+function deleteBooking(id){
+  const bookings=DB.get('bookings',[]).filter(b=>b.id!==id);
+  DB.set('bookings',bookings);renderReservations();notify('RESERVA ELIMINADA','warn');
+}
+
+// ============ ADMIN: SETS ============
+function handleDrag(e,el){e.preventDefault();el.classList.add('drag');}
+function leaveDrag(el){el.classList.remove('drag');}
+function handleAudioDrop(e){
+  e.preventDefault();leaveDrag(document.getElementById('audio-drop'));
+  const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('audio'))processAudioFile(f);
+}
+function handleAudioFile(input){if(input.files[0])processAudioFile(input.files[0]);}
+function processAudioFile(file){
+  pendingAudioFile=file;
+  pendingAudioURL=URL.createObjectURL(file);
+  document.getElementById('audio-drop-txt').textContent='✓ '+file.name+' ('+Math.round(file.size/1024/1024*10)/10+'MB)';
+  notify('AUDIO CARGADO: '+file.name,'ok');
+}
+function addTrack(){
+  const name=document.getElementById('af-name').value.trim();
+  if(!name){notify('INGRESA UN NOMBRE PARA EL SET','err');return;}
+  const tracks=DB.get('tracks',[]);
+  tracks.push({
+    id:Date.now(),
+    name,
+    genre:document.getElementById('af-genre').value,
+    bpm:document.getElementById('af-bpm').value||'—',
+    dur:document.getElementById('af-dur').value||'—',
+    url:pendingAudioURL||null,
+    fileName:pendingAudioFile?pendingAudioFile.name:null
+  });
+  DB.set('tracks',tracks);
+  ['af-name','af-bpm','af-dur'].forEach(id=>document.getElementById(id).value='');
+  pendingAudioFile=null;pendingAudioURL=null;
+  document.getElementById('audio-drop-txt').textContent='MP3 · WAV · OGG — MÁX 50MB';
+  document.getElementById('audio-file').value='';
+  renderAdminTracks();renderSets();
+  notify('SET AGREGADO CORRECTAMENTE','ok');
+}
+function renderAdminTracks(){
+  const tracks=DB.get('tracks',[]);
+  const list=document.getElementById('admin-tracks-list');list.innerHTML='';
+  if(!tracks.length){list.innerHTML='<div class="empty-state">SIN TRACKS CARGADOS</div>';return;}
+  tracks.forEach(t=>{
+    const div=document.createElement('div');div.className='admin-track';
+    div.innerHTML=`
+      <div class="at-info">
+        <div class="at-name">${t.name}<span class="at-genre">${t.genre}</span></div>
+        <div class="at-meta">BPM: ${t.bpm} · ${t.dur}${t.fileName?' · '+t.fileName:t.url?' · AUDIO CARGADO':' · SIN AUDIO'}</div>
+        ${t.url?`<audio class="audio-preview" controls src="${t.url}"></audio>`:''}
+      </div>
+      <button class="at-del" onclick="deleteTrack(${t.id})">🗑</button>`;
+    list.appendChild(div);
+  });
+}
+function deleteTrack(id){
+  const tracks=DB.get('tracks',[]).filter(t=>t.id!==id);
+  DB.set('tracks',tracks);renderAdminTracks();renderSets();notify('TRACK ELIMINADO','warn');
+}
+
+// ============ ADMIN: ARCHIVOS ============
+function renderAdminFolders(){
+  const folders=DB.get('folders',[]);
+  const list=document.getElementById('admin-folders-list');list.innerHTML='';
+  if(!folders.length){list.innerHTML='<div class="empty-state">SIN CARPETAS CREADAS</div>';}
+  folders.forEach(f=>{
+    const div=document.createElement('div');div.className='folder-admin';
+    div.innerHTML=`
+      <div class="fa-head">
+        <div class="fa-name">◫ ${f.name} <span style="color:var(--txm);font-size:8px">${f.tag} · ${f.media?f.media.length:0} ARCHIVOS</span></div>
+        <div class="fa-actions">
+          <input type="file" id="fup-${f.id}" accept="image/*,video/*" multiple style="display:none" onchange="addMediaToFolder(${f.id},this)">
+          <button class="admin-btn" style="font-size:7px;padding:5px 10px" onclick="document.getElementById('fup-${f.id}').click()">+ SUBIR MEDIA</button>
+          <button class="admin-btn danger" style="font-size:7px;padding:5px 10px" onclick="deleteFolder(${f.id})">🗑 ELIMINAR</button>
+        </div>
+      </div>
+      <div class="fa-media-grid" id="fmg-${f.id}">
+        ${(f.media||[]).map((m,mi)=>`<div class="fam">${m.type==='image'?`<img src="${m.url}">`:`<video src="${m.url}" muted></video>`}<div class="fam-del" onclick="deleteMedia(${f.id},${mi})">✕</div></div>`).join('')}
+        ${!(f.media&&f.media.length)?'<div style="color:var(--txm);font-size:8px;letter-spacing:.15em;padding:8px">SIN MEDIA</div>':''}
+      </div>`;
+    list.appendChild(div);
+  });
+}
+function addMediaToFolder(folderId,input){
+  const files=Array.from(input.files);
+  if(!files.length)return;
+  const folders=DB.get('folders',[]);
+  const f=folders.find(f=>f.id===folderId);if(!f)return;
+  if(!f.media)f.media=[];
+  let loaded=0;
+  files.forEach(file=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      f.media.push({type:file.type.startsWith('image')?'image':'video',url:e.target.result,name:file.name});
+      loaded++;
+      if(loaded===files.length){DB.set('folders',folders);renderAdminFolders();renderFolders();notify(files.length+' ARCHIVOS SUBIDOS','ok');}
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function deleteMedia(folderId,mediaIdx){
+  const folders=DB.get('folders',[]);
+  const f=folders.find(f=>f.id===folderId);if(!f||!f.media)return;
+  f.media.splice(mediaIdx,1);DB.set('folders',folders);renderAdminFolders();renderFolders();notify('ARCHIVO ELIMINADO','warn');
+}
+function createFolder(){
+  const name=document.getElementById('nf-name').value.trim();
+  if(!name){notify('INGRESA UN NOMBRE PARA LA CARPETA','err');return;}
+  const folders=DB.get('folders',[]);
+  folders.unshift({id:Date.now(),name:name.toUpperCase(),date:new Date().toLocaleDateString('es-PA'),tag:document.getElementById('nf-tag').value.toUpperCase()||'EVENTO',media:[]});
+  DB.set('folders',folders);
+  document.getElementById('nf-name').value='';document.getElementById('nf-tag').value='';
+  renderAdminFolders();renderFolders();notify('CARPETA CREADA','ok');
+}
+function deleteFolder(id){
+  const folders=DB.get('folders',[]).filter(f=>f.id!==id);
+  DB.set('folders',folders);renderAdminFolders();renderFolders();notify('CARPETA ELIMINADA','warn');
+}
+
+// ============ ADMIN: AGENDA ============
+function renderAdminAgenda(){
+  const agenda=DB.get('agenda',[]);
+  const list=document.getElementById('admin-events-list');list.innerHTML='';
+  if(!agenda.length){list.innerHTML='<div class="empty-state">SIN EVENTOS</div>';return;}
+  [...agenda].sort((a,b)=>a.date>b.date?1:-1).forEach(e=>{
+    const d=new Date(e.date+'T00:00:00');
+    const div=document.createElement('div');div.className='ea-item';
+    div.innerHTML=`<div class="ea-info">
+      <div class="ea-date">${d.toLocaleDateString('es-PA',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()}</div>
+      <div class="ea-name">${e.name}</div>
+      ${e.loc?`<div class="ea-loc">${e.loc}</div>`:''}
+    </div>
+    <span style="font-size:8px;padding:2px 8px;border:1px solid;letter-spacing:.15em;${e.status==='booked'?'border-color:rgba(0,170,255,.3);color:var(--e)':'border-color:rgba(0,255,136,.3);color:var(--ok)'}">${e.status==='booked'?'RESERVADO':'DISPONIBLE'}</span>
+    <button class="at-del" onclick="deleteEvent(${e.id})">🗑</button>`;
+    list.appendChild(div);
+  });
+}
+function addEvent(){
+  const name=document.getElementById('ev-name').value.trim();
+  const date=document.getElementById('ev-date').value;
+  if(!name||!date){notify('NOMBRE Y FECHA SON REQUERIDOS','err');return;}
+  const agenda=DB.get('agenda',[]);
+  agenda.push({id:Date.now(),name,date,loc:document.getElementById('ev-loc').value,status:document.getElementById('ev-status').value});
+  DB.set('agenda',agenda);
+  ['ev-name','ev-date','ev-loc'].forEach(id=>document.getElementById(id).value='');
+  renderAdminAgenda();renderCalendar();notify('EVENTO AGREGADO','ok');
+}
+function deleteEvent(id){
+  const agenda=DB.get('agenda',[]).filter(e=>e.id!==id);
+  DB.set('agenda',agenda);renderAdminAgenda();renderCalendar();notify('EVENTO ELIMINADO','warn');
+}
+
+// ============ ADMIN: CONTENIDO ============
+function loadContentForm(){
+  const c=DB.get('content',{});
+  document.getElementById('cf-name').value=c.name||'';
+  document.getElementById('cf-sub').value=c.subtitle||'';
+  document.getElementById('cf-tag').value=c.tagline||'';
+  document.getElementById('cf-ev').value=c.events||'';
+  document.getElementById('cf-yr').value=c.years||'';
+  document.getElementById('cf-ct').value=c.cities||'';
+  document.getElementById('cf-fn').value=c.fans||'';
+}
+function saveContent(){
+  const c=DB.get('content',{});
+  c.name=document.getElementById('cf-name').value.trim()||c.name;
+  c.subtitle=document.getElementById('cf-sub').value.trim()||c.subtitle;
+  c.tagline=document.getElementById('cf-tag').value.trim()||c.tagline;
+  DB.set('content',c);renderHero();notify('CONTENIDO GUARDADO','ok');
+}
+function saveStats(){
+  const c=DB.get('content',{});
+  c.events=document.getElementById('cf-ev').value.trim()||c.events;
+  c.years=document.getElementById('cf-yr').value.trim()||c.years;
+  c.cities=document.getElementById('cf-ct').value.trim()||c.cities;
+  c.fans=document.getElementById('cf-fn').value.trim()||c.fans;
+  DB.set('content',c);renderHero();notify('ESTADÍSTICAS GUARDADAS','ok');
+}
+
+// ============ ADMIN RENDER ALL ============
+function renderAdminAll(){
+  renderReservations();
+  renderAdminTracks();
+  renderAdminFolders();
+  renderAdminAgenda();
+  loadContentForm();
+}
+
+// ============ INIT ============
+function initAll(){
+  initDB();
+  buildVU();
+  renderHero();
+  renderFolders();
+  renderSets();
+  renderCalendar();
+  buildVisuals();
+}
+</script>
+</body>
+</html>
